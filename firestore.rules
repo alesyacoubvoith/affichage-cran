@@ -1,0 +1,385 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'yacoubales2@outlook.fr';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Validation Blueprints
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['owner', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaItem(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'type', 'url', 'durationSec', 'transition', 'loop', 'volume', 'enabled', 'category', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'type', 'url', 'durationSec', 'transition', 'loop', 'volume', 'enabled', 'category', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.type in ['image', 'video']
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 1000
+        && data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 3600
+        && data.transition in ['fade', 'slide', 'zoom']
+        && data.loop is bool
+        && data.volume is int && data.volume >= 0 && data.volume <= 100
+        && data.enabled is bool
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaylist(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'description', 'items', 'isActive', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'items', 'isActive', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.description is string && data.description.size() <= 300
+        && data.items is list && data.items.size() <= 50
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.isActive is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLayoutDesign(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'isTemplate', 'backgroundColor', 'backgroundImage', 'fontFamily', 'blocks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'isTemplate', 'backgroundColor', 'backgroundImage', 'fontFamily', 'blocks', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.isTemplate is bool
+        && data.backgroundColor is string && data.backgroundColor.size() >= 3 && data.backgroundColor.size() <= 40
+        && data.backgroundImage is string && data.backgroundImage.size() <= 1000
+        && data.fontFamily is string && data.fontFamily.size() >= 1 && data.fontFamily.size() <= 80
+        && data.blocks is list && data.blocks.size() <= 30
+        && (data.blocks.size() == 0 || data.blocks[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBroadcastSchedule(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'layoutId', 'playlistId', 'startDate', 'endDate', 'startTime', 'endTime', 'daysOfWeek', 'priority', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'layoutId', 'playlistId', 'startDate', 'endDate', 'startTime', 'endTime', 'daysOfWeek', 'priority', 'enabled', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.layoutId is string && data.layoutId.size() >= 1 && data.layoutId.size() <= 128
+        && data.playlistId is string && data.playlistId.size() >= 1 && data.playlistId.size() <= 128
+        && data.startDate is string && data.startDate.size() <= 20
+        && data.endDate is string && data.endDate.size() <= 20
+        && data.startTime is string && data.startTime.size() >= 4 && data.startTime.size() <= 10
+        && data.endTime is string && data.endTime.size() >= 4 && data.endTime.size() <= 10
+        && data.daysOfWeek is list && data.daysOfWeek.size() <= 7
+        && (data.daysOfWeek.size() == 0 || data.daysOfWeek[0] is int)
+        && data.priority is int && data.priority >= 0 && data.priority <= 100
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSafetyNotice(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'message', 'category', 'severity', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'message', 'category', 'severity', 'enabled', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+        && data.category in ['prevention', 'securite', 'risque', 'sensibilisation', 'interne']
+        && data.severity in ['info', 'attention', 'critique']
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'body', 'type', 'eventDate', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'body', 'type', 'eventDate', 'enabled', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 800
+        && data.type in ['bienvenue', 'annonce', 'evenement', 'pratique', 'date']
+        && data.eventDate is string && data.eventDate.size() <= 40
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidScreenConfig(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'location', 'activeLayoutId', 'activePlaylistId', 'weatherCity', 'weatherUnit', 'rssFeeds', 'accidentFreeStartDate', 'isPaused', 'urgentActive', 'urgentTitle', 'urgentMessage', 'urgentMode', 'lastPublishedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'location', 'activeLayoutId', 'activePlaylistId', 'weatherCity', 'weatherUnit', 'rssFeeds', 'accidentFreeStartDate', 'isPaused', 'urgentActive', 'urgentTitle', 'urgentMessage', 'urgentMode', 'lastPublishedAt', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 160
+        && data.activeLayoutId is string && data.activeLayoutId.size() >= 1 && data.activeLayoutId.size() <= 128
+        && data.activePlaylistId is string && data.activePlaylistId.size() >= 1 && data.activePlaylistId.size() <= 128
+        && data.weatherCity is string && data.weatherCity.size() >= 1 && data.weatherCity.size() <= 100
+        && data.weatherUnit in ['C', 'F']
+        && data.rssFeeds is list && data.rssFeeds.size() <= 10
+        && (data.rssFeeds.size() == 0 || data.rssFeeds[0] is string)
+        && data.accidentFreeStartDate is string && data.accidentFreeStartDate.size() <= 30
+        && data.isPaused is bool
+        && data.urgentActive is bool
+        && data.urgentTitle is string && data.urgentTitle.size() <= 160
+        && data.urgentMessage is string && data.urgentMessage.size() <= 600
+        && data.urgentMode in ['fullscreen', 'banner']
+        && data.lastPublishedAt is string && data.lastPublishedAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['ownerId', 'actorEmail', 'action', 'details', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'actorEmail', 'action', 'details', 'createdAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 200
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 120
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPublishedDisplay(data) {
+      return data.keys().hasAll(['screenId', 'screenName', 'isPaused', 'urgentActive', 'urgentTitle', 'urgentMessage', 'urgentMode', 'weatherCity', 'weatherUnit', 'rssFeeds', 'accidentFreeStartDate', 'activeLayout', 'layouts', 'playlists', 'schedules', 'mediaItems', 'safetyNotices', 'announcements', 'version', 'updatedAt'])
+        && data.keys().hasOnly(['screenId', 'screenName', 'isPaused', 'urgentActive', 'urgentTitle', 'urgentMessage', 'urgentMode', 'weatherCity', 'weatherUnit', 'rssFeeds', 'accidentFreeStartDate', 'activeLayout', 'layouts', 'playlists', 'schedules', 'mediaItems', 'safetyNotices', 'announcements', 'version', 'updatedAt'])
+        && data.screenId is string && data.screenId.size() >= 1 && data.screenId.size() <= 128
+        && data.screenName is string && data.screenName.size() >= 1 && data.screenName.size() <= 120
+        && data.isPaused is bool
+        && data.urgentActive is bool
+        && data.urgentTitle is string && data.urgentTitle.size() <= 160
+        && data.urgentMessage is string && data.urgentMessage.size() <= 600
+        && data.urgentMode in ['fullscreen', 'banner']
+        && data.weatherCity is string && data.weatherCity.size() >= 1 && data.weatherCity.size() <= 100
+        && data.weatherUnit in ['C', 'F']
+        && data.rssFeeds is list && data.rssFeeds.size() <= 10
+        && (data.rssFeeds.size() == 0 || data.rssFeeds[0] is string)
+        && data.accidentFreeStartDate is string && data.accidentFreeStartDate.size() <= 30
+        && data.activeLayout is map
+        && data.layouts is list && data.layouts.size() <= 30
+        && data.playlists is list && data.playlists.size() <= 30
+        && data.schedules is list && data.schedules.size() <= 50
+        && data.mediaItems is list && data.mediaItems.size() <= 100
+        && data.safetyNotices is list && data.safetyNotices.size() <= 50
+        && data.announcements is list && data.announcements.size() <= 50
+        && data.version is int && data.version >= 1
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin() && resource.data.uid is string;
+      allow create: if isBootstrappedAdmin()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidAdminUser(incoming())
+        && incoming().uid == uid
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isBootstrappedAdmin()
+        && isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /media_items/{mediaId} {
+      allow get: if isAdmin() && isValidId(mediaId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaItem(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(mediaId)
+        && isValidMediaItem(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'type', 'url', 'durationSec', 'transition', 'loop', 'volume', 'enabled', 'category', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /playlists/{playlistId} {
+      allow get: if isAdmin() && isValidId(playlistId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(playlistId)
+        && isValidPlaylist(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(playlistId)
+        && isValidPlaylist(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'items', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(playlistId);
+    }
+
+    match /layouts/{layoutId} {
+      allow get: if isAdmin() && isValidId(layoutId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(layoutId)
+        && isValidLayoutDesign(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(layoutId)
+        && isValidLayoutDesign(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'isTemplate', 'backgroundColor', 'backgroundImage', 'fontFamily', 'blocks', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(layoutId);
+    }
+
+    match /schedules/{scheduleId} {
+      allow get: if isAdmin() && isValidId(scheduleId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(scheduleId)
+        && isValidBroadcastSchedule(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(scheduleId)
+        && isValidBroadcastSchedule(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'layoutId', 'playlistId', 'startDate', 'endDate', 'startTime', 'endTime', 'daysOfWeek', 'priority', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(scheduleId);
+    }
+
+    match /safety_notices/{noticeId} {
+      allow get: if isAdmin() && isValidId(noticeId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(noticeId)
+        && isValidSafetyNotice(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(noticeId)
+        && isValidSafetyNotice(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'category', 'severity', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(noticeId);
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isAdmin() && isValidId(announcementId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'type', 'eventDate', 'enabled', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    match /screen_configs/{screenId} {
+      allow get: if isAdmin() && isValidId(screenId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(screenId)
+        && isValidScreenConfig(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(screenId)
+        && isValidScreenConfig(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'location', 'activeLayoutId', 'activePlaylistId', 'weatherCity', 'weatherUnit', 'rssFeeds', 'accidentFreeStartDate', 'isPaused', 'urgentActive', 'urgentTitle', 'urgentMessage', 'urgentMode', 'lastPublishedAt', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(screenId);
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin() && resource.data.ownerId is string;
+      allow create: if isAdmin()
+        && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /published_displays/{screenId} {
+      allow get: if isValidId(screenId);
+      allow create: if isAdmin()
+        && isValidId(screenId)
+        && isValidPublishedDisplay(incoming())
+        && incoming().screenId == screenId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(screenId)
+        && isValidPublishedDisplay(incoming())
+        && incoming().screenId == existing().screenId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['screenName', 'isPaused', 'urgentActive', 'urgentTitle', 'urgentMessage', 'urgentMode', 'weatherCity', 'weatherUnit', 'rssFeeds', 'accidentFreeStartDate', 'activeLayout', 'layouts', 'playlists', 'schedules', 'mediaItems', 'safetyNotices', 'announcements', 'version', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(screenId);
+    }
+  }
+}

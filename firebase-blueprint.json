@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Photo or MP4 video asset for digital signage playback.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "type": { "type": "string", "enum": ["image", "video"] },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "durationSec": { "type": "integer" },
+        "transition": { "type": "string", "enum": ["fade", "slide", "zoom"] },
+        "loop": { "type": "boolean" },
+        "volume": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "type", "url", "durationSec", "transition", "loop", "volume", "enabled", "category", "createdAt", "updatedAt"]
+    },
+    "Playlist": {
+      "title": "Playlist",
+      "description": "Ordered playback sequence of media items.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "description", "items", "isActive", "createdAt", "updatedAt"]
+    },
+    "LayoutDesign": {
+      "title": "LayoutDesign",
+      "description": "Visual editor layout configuration or reusable template.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isTemplate": { "type": "boolean" },
+        "backgroundColor": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "backgroundImage": { "type": "string", "maxLength": 1000 },
+        "fontFamily": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "blocks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "isTemplate", "backgroundColor", "backgroundImage", "fontFamily", "blocks", "createdAt", "updatedAt"]
+    },
+    "BroadcastSchedule": {
+      "title": "BroadcastSchedule",
+      "description": "Scheduled playback rule by date, day of week, and time window.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "layoutId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "playlistId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "startTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "endTime": { "type": "string", "minLength": 4, "maxLength": 10 },
+        "daysOfWeek": { "type": "array" },
+        "priority": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "layoutId", "playlistId", "startDate", "endDate", "startTime", "endTime", "daysOfWeek", "priority", "enabled", "createdAt", "updatedAt"]
+    },
+    "SafetyNotice": {
+      "title": "SafetyNotice",
+      "description": "Workplace prevention, safety instruction, and risk awareness message.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["prevention", "securite", "risque", "sensibilisation", "interne"] },
+        "severity": { "type": "string", "enum": ["info", "attention", "critique"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "category", "severity", "enabled", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Custom corporate announcement, welcome text, or upcoming event.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 800 },
+        "type": { "type": "string", "enum": ["bienvenue", "annonce", "evenement", "pratique", "date"] },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "body", "type", "eventDate", "enabled", "createdAt", "updatedAt"]
+    },
+    "ScreenConfig": {
+      "title": "ScreenConfig",
+      "description": "Admin-managed configuration for a physical signage screen.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "activeLayoutId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activePlaylistId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "weatherCity": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "weatherUnit": { "type": "string", "enum": ["C", "F"] },
+        "rssFeeds": { "type": "array" },
+        "accidentFreeStartDate": { "type": "string", "maxLength": 30 },
+        "isPaused": { "type": "boolean" },
+        "urgentActive": { "type": "boolean" },
+        "urgentTitle": { "type": "string", "maxLength": 160 },
+        "urgentMessage": { "type": "string", "maxLength": 600 },
+        "urgentMode": { "type": "string", "enum": ["fullscreen", "banner"] },
+        "lastPublishedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "location", "activeLayoutId", "activePlaylistId", "weatherCity", "weatherUnit", "rssFeeds", "accidentFreeStartDate", "isPaused", "urgentActive", "urgentTitle", "urgentMessage", "urgentMode", "lastPublishedAt", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable administrative audit trail entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actorEmail", "action", "details", "createdAt"]
+    },
+    "PublishedDisplay": {
+      "title": "PublishedDisplay",
+      "description": "Publicly readable non-PII live broadcast snapshot for remote kiosk screens.",
+      "type": "object",
+      "properties": {
+        "screenId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "screenName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "isPaused": { "type": "boolean" },
+        "urgentActive": { "type": "boolean" },
+        "urgentTitle": { "type": "string", "maxLength": 160 },
+        "urgentMessage": { "type": "string", "maxLength": 600 },
+        "urgentMode": { "type": "string", "enum": ["fullscreen", "banner"] },
+        "weatherCity": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "weatherUnit": { "type": "string", "enum": ["C", "F"] },
+        "rssFeeds": { "type": "array" },
+        "accidentFreeStartDate": { "type": "string", "maxLength": 30 },
+        "activeLayout": { "type": "object" },
+        "layouts": { "type": "array" },
+        "playlists": { "type": "array" },
+        "schedules": { "type": "array" },
+        "mediaItems": { "type": "array" },
+        "safetyNotices": { "type": "array" },
+        "announcements": { "type": "array" },
+        "version": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["screenId", "screenName", "isPaused", "urgentActive", "urgentTitle", "urgentMessage", "urgentMode", "weatherCity", "weatherUnit", "rssFeeds", "accidentFreeStartDate", "activeLayout", "layouts", "playlists", "schedules", "mediaItems", "safetyNotices", "announcements", "version", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin user documents."
+    },
+    "/media_items/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Uploaded or linked photos and videos."
+    },
+    "/playlists/{playlistId}": {
+      "schema": { "$ref": "#/entities/Playlist" },
+      "description": "Media playback playlists."
+    },
+    "/layouts/{layoutId}": {
+      "schema": { "$ref": "#/entities/LayoutDesign" },
+      "description": "Visual layout designs and templates."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/BroadcastSchedule" },
+      "description": "Time and date playback schedules."
+    },
+    "/safety_notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/SafetyNotice" },
+      "description": "Workplace safety and prevention messages."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Corporate announcements and events."
+    },
+    "/screen_configs/{screenId}": {
+      "schema": { "$ref": "#/entities/ScreenConfig" },
+      "description": "Admin-only screen configuration documents."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit log of administrative actions."
+    },
+    "/published_displays/{screenId}": {
+      "schema": { "$ref": "#/entities/PublishedDisplay" },
+      "description": "Live broadcast snapshot fetched by remote kiosk display terminals."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Lumisign — Affichage Dynamique Professionnel",
+  "description": "Plateforme professionnelle d'affichage dynamique connectée à distance en temps réel : panneau d'administration, éditeur visuel de mise en page, gestion des médias, météo, flux RSS, prévention et écran kiosque synchronisé.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
